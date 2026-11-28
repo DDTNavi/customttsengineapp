@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DDT Navi Voice</string>
+    <string name="intro">An offline speech engine for English, Chinese and Japanese. The voices are downloaded once and then work without a connection.</string>
+    <string name="no_models">No voices are listed yet. Connect to the internet and open this screen again.</string>
+    <string name="models_ready">Choose a voice to download.</string>
+    <string name="model_title">%1$s (%2$s, licence %3$s)</string>
+    <string name="model_licence">Voice licence</string>
+    <string name="download">Download</string>
+    <string name="remove">Remove</string>
+    <string name="downloading">Downloading %1$d%%</string>
+    <string name="done">The voice is ready.</string>
+    <string name="checksum_failed">The download was damaged and was discarded. Try again.</string>
+    <string name="storage_failed">The phone could not store the file. Free some space and try again.</string>
+    <string name="network_failed">The download stopped. Check the connection and try again; it continues where it left off.</string>
+    <string name="licence_notice">This program is free software under the GNU General Public License, version 3 or later, and comes with no warranty. It includes Sherpa-ONNX, ONNX Runtime and eSpeak NG. You may get, study and change its source code.</string>
+    <string name="source_code">Source code</string>
+</resources>

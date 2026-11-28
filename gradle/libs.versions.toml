@@ -1,0 +1,19 @@
+[versions]
+agp = "8.1.0"
+kotlin = "1.9.24"
+coreKtx = "1.13.1"
+# Pinned on purpose. Upgrading is a reviewed change: the engine's licence notices and the
+# model configuration classes follow this version. 1.13.4 is the first with Supertonic (Japanese).
+sherpaOnnx = "v1.13.4"
+junit = "4.13.2"
+json = "20231013"
+
+[libraries]
+androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+sherpa-onnx = { group = "com.github.k2-fsa", name = "sherpa-onnx", version.ref = "sherpaOnnx" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+org-json = { group = "org.json", name = "json", version.ref = "json" }
+
+[plugins]
+androidApplication = { id = "com.android.application", version.ref = "agp" }
+kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
