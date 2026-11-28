@@ -1,0 +1,37 @@
+# Manual only (owner, 2026-11-28): run it from the Actions tab. It never runs on a push or a pull
+# request, and it never publishes anything: the debug APK it builds is signed with a throwaway key
+# made inside the job, is kept as a workflow artifact for a few days, and is for testing only.
+name: build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3.2.2
+      - uses: gradle/actions/setup-gradle@v4.4.1
+      - name: Throwaway signing key
+        run: bash tools/throwaway-key.sh
+      - name: Unit tests and debug APK
+        run: ./gradlew --continue :app:testDebugUnitTest :app:assembleDebug
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 5
+      - uses: actions/upload-artifact@v4.6.2
+        if: failure()
+        with:
+          name: test-reports
+          path: app/build/reports/tests
+          retention-days: 5
