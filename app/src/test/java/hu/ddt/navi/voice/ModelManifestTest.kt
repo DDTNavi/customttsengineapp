@@ -53,6 +53,13 @@ class ModelManifestTest {
         assertEquals(1, ModelManifest.parse(manifest(entry(), entry())).size)
     }
 
+    @Test fun anUnzipFlagNeedsAZipName() {
+        val zip = manifest(entry(file = "data.zip").replace("\"sha256\"", "\"unzip\":true,\"sha256\""))
+        assertTrue(ModelManifest.parse(zip).single().files.single().unzip)
+        val notZip = manifest(entry().replace("\"sha256\"", "\"unzip\":true,\"sha256\""))
+        assertTrue(ModelManifest.parse(notZip).isEmpty())
+    }
+
     @Test fun garbageIsEmpty() {
         assertTrue(ModelManifest.parse("not json").isEmpty())
         assertTrue(ModelManifest.parse("{}").isEmpty())

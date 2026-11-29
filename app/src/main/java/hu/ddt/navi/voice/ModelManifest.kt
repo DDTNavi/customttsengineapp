@@ -3,7 +3,10 @@ package hu.ddt.navi.voice
 import org.json.JSONObject
 
 /** One file of a voice model, checked by size and SHA-256 before it is ever loaded. */
-data class ModelFile(val name: String, val bytes: Long, val sha256: String)
+data class ModelFile(val name: String, val bytes: Long, val sha256: String, val unzip: Boolean = false) {
+    /** The folder a zip is unpacked into: its name without ".zip". */
+    val folder: String get() = name.removeSuffix(".zip")
+}
 
 /**
  * A voice model the server offers. [kind] picks the Sherpa-ONNX model family: "kokoro" or
@@ -61,7 +64,9 @@ object ModelManifest {
             val name = f.getString("name").takeIf { n -> FILE.matches(n) } ?: return null
             val bytes = f.getLong("bytes").takeIf { b -> b > 0 } ?: return null
             val sha = f.getString("sha256").takeIf { s -> SHA.matches(s) } ?: return null
-            ModelFile(name, bytes, sha)
+            val unzip = f.optBoolean("unzip", false)
+            if (unzip && !name.endsWith(".zip")) return null
+            ModelFile(name, bytes, sha, unzip)
         }
         if (files.isEmpty() || files.map { it.name }.toSet().size != files.size) return null
         return VoiceModel(id, kind, langs, sids, o.optString("lang", ""), licence, licenceUrl, files)

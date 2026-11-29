@@ -50,16 +50,17 @@ On opening its screen the app reads `GET https://ddtnavi.nux.hu/v1/voice-models`
 }]}
 ```
 
-Each file is fetched from `<manifest URL>/<id>/<name>` with `Range` resume. `kind` is `kokoro`
-(files `model.onnx`, `voices.bin`, `tokens.txt`, optional `lexicon-*.txt`, `espeak-ng-data/`, `dict/`)
-or `supertonic` (`duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`,
-`vocoder.onnx`, `tts.json`, `unicode_indexer.bin`, `voice.bin`). Names are flat: a directory of
-data is packed by the server as individual files. An entry that is malformed or off the allow list
-is dropped.
+Each file is fetched from `<manifest URL>/<id>/<name>` with `Range` resume. Names are flat; a data
+folder is published as one `.zip` marked `"unzip": true`, which the app unpacks after checking its
+hash (an entry that would leave the model folder is refused). `kind` is `kokoro` (files `model.onnx`,
+`voices.bin`, `tokens.txt`, `lexicon-*.txt`, `*-zh.fst`, `espeak-ng-data.zip`, `dict.zip`) or
+`supertonic` (`duration_predictor.onnx`, `text_encoder.onnx`, `vector_estimator.onnx`,
+`vocoder.onnx`, `tts.json`, `unicode_indexer.bin`, `voice.bin`; the language is sent with each
+request). An entry that is malformed or off the allow list is dropped.
 
-The server that publishes these files is a separate piece of work in DDTNavi/navi; until it exists
-the app shows "No voices are listed yet" and every language answers "not supported", so callers
-fall back to another engine.
+The server publishes these files (DDTNavi/navi, `server/deploy/publish-voices.sh`, run by the owner).
+Until they are published the app shows "No voices are listed yet" and every language answers "not
+supported", so callers fall back to another engine.
 
 ## Build
 

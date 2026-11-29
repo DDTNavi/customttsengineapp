@@ -86,4 +86,47 @@ class ModelStoreTest {
         store.remove(model)
         assertFalse(store.dir(model).exists())
     }
+
+    private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(out).use { z ->
+            for ((name, text) in entries) { z.putNextEntry(java.util.zip.ZipEntry(name)); z.write(text.toByteArray()); z.closeEntry() }
+        }
+        return out.toByteArray()
+    }
+
+    private fun zipModel(bytes: ByteArray): VoiceModel {
+        val s = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        return VoiceModel("z1", "kokoro", listOf("en"), mapOf("en" to 0), "", "Apache-2.0", "https://x",
+            listOf(ModelFile("espeak-ng-data.zip", bytes.size.toLong(), s, unzip = true)))
+    }
+
+    @Test fun aZipIsCheckedThenUnpackedIntoItsFolderAndDeleted() {
+        val bytes = zipOf("espeak-ng-data/en_dict" to "a", "espeak-ng-data/voices/x" to "b")
+        val m = zipModel(bytes)
+        val store = ModelStore(tmp.newFolder(), Fake(bytes))
+        assertEquals(DownloadOutcome.DONE, store.download(m, "https://s/m"))
+        assertTrue(store.isComplete(m))
+        assertEquals("b", File(store.dir(m), "espeak-ng-data/voices/x").readText())
+        assertFalse(File(store.dir(m), "espeak-ng-data.zip").exists())
+    }
+
+    @Test fun anUnpackedFolderThatWasRemovedIsNotComplete() {
+        val bytes = zipOf("espeak-ng-data/en_dict" to "a")
+        val m = zipModel(bytes)
+        val store = ModelStore(tmp.newFolder(), Fake(bytes))
+        store.download(m, "https://s/m")
+        File(store.dir(m), "espeak-ng-data").deleteRecursively()
+        assertFalse(store.isComplete(m))
+    }
+
+    @Test fun aZipEntryThatWalksOutIsRefused() {
+        val bytes = zipOf("../evil" to "x")
+        val m = zipModel(bytes)
+        val root = tmp.newFolder()
+        val store = ModelStore(root, Fake(bytes))
+        assertEquals(DownloadOutcome.STORAGE, store.download(m, "https://s/m"))
+        assertFalse(File(root, "evil").exists())
+        assertFalse(store.isComplete(m))
+    }
 }

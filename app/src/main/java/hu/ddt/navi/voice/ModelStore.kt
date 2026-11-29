@@ -25,9 +25,20 @@ class ModelStore(private val root: File, private val source: ModelSource) {
 
     fun dir(model: VoiceModel) = File(root, model.id)
 
-    fun isComplete(model: VoiceModel): Boolean = model.files.all { present(File(dir(model), it.name), it) }
+    fun isComplete(model: VoiceModel): Boolean = model.files.all { present(dir(model), it) }
 
-    private fun present(f: File, spec: ModelFile) = f.isFile && f.length() == spec.bytes && sha256(f) == spec.sha256
+    /**
+     * A plain file is present when its size and SHA-256 match. A zip is present when it was unpacked:
+     * its marker holds the zip's SHA-256 and the folder exists (the zip itself is deleted after).
+     */
+    private fun present(d: File, spec: ModelFile): Boolean {
+        if (spec.unzip) {
+            val marker = File(d, "." + spec.name + ".ok")
+            return marker.isFile && marker.readText().trim() == spec.sha256 && File(d, spec.folder).isDirectory
+        }
+        val f = File(d, spec.name)
+        return f.isFile && f.length() == spec.bytes && sha256(f) == spec.sha256
+    }
 
     /**
      * Fetches whatever [model] is missing from [baseUrl]/<id>/<file>. [onProgress] gets bytes done and
@@ -41,11 +52,11 @@ class ModelStore(private val root: File, private val source: ModelSource) {
     ): DownloadOutcome {
         val d = dir(model)
         if (!d.isDirectory && !d.mkdirs()) return DownloadOutcome.STORAGE
-        var done = model.files.filter { present(File(d, it.name), it) }.sumOf { it.bytes }
+        var done = model.files.filter { present(d, it) }.sumOf { it.bytes }
         onProgress(done, model.totalBytes)
         for (spec in model.files) {
             val target = File(d, spec.name)
-            if (present(target, spec)) continue
+            if (present(d, spec)) continue
             val part = File(d, spec.name + ".part")
             if (part.length() > spec.bytes) part.delete()
             val url = baseUrl.trimEnd('/') + "/" + model.id + "/" + spec.name
@@ -77,10 +88,25 @@ class ModelStore(private val root: File, private val source: ModelSource) {
                 return DownloadOutcome.CHECKSUM
             }
             if (!part.renameTo(target)) return DownloadOutcome.STORAGE
+            if (spec.unzip && !unpack(d, spec)) return DownloadOutcome.STORAGE
             done += spec.bytes
             onProgress(done, model.totalBytes)
         }
         return DownloadOutcome.DONE
+    }
+
+    /** Unpacks a checked zip into its folder (never outside it), writes its marker, deletes the zip. */
+    private fun unpack(d: File, spec: ModelFile): Boolean = try {
+        val target = File(d, spec.folder)
+        target.deleteRecursively()
+        // The zip carries its folder as the top entry (espeak-ng-data/...), so it unpacks into the model folder.
+        Unzip.extract(File(d, spec.name), d)
+        File(d, "." + spec.name + ".ok").writeText(spec.sha256)
+        File(d, spec.name).delete()
+        true
+    } catch (e: IOException) {
+        File(d, spec.folder).deleteRecursively()
+        false
     }
 
     fun remove(model: VoiceModel) {

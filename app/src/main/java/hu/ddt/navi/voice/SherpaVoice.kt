@@ -1,5 +1,6 @@
 package hu.ddt.navi.voice
 
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
@@ -42,7 +43,8 @@ class SherpaVoice(val model: VoiceModel, folder: File) : AutoCloseable {
             )
             else -> error("unknown model kind ${model.kind}")
         }
-        tts = OfflineTts(null, OfflineTtsConfig(model = config))
+        val ruleFsts = listOf("date-zh.fst", "phone-zh.fst", "number-zh.fst").map { opt(it) }.filter { it.isNotEmpty() }.joinToString(",")
+        tts = OfflineTts(null, OfflineTtsConfig(model = config, ruleFsts = ruleFsts))
     }
 
     val sampleRate: Int get() = tts.sampleRate()
@@ -53,8 +55,13 @@ class SherpaVoice(val model: VoiceModel, folder: File) : AutoCloseable {
      */
     fun speak(text: String, language: String, speed: Float, sink: (ByteArray) -> Boolean) {
         val sid = model.sids[language] ?: model.sids.values.first()
-        tts.generateWithCallback(text, sid, speed) { samples ->
-            if (sink(Pcm.toBytes(samples))) 1 else 0
+        val keepGoing = { samples: FloatArray -> if (sink(Pcm.toBytes(samples))) 1 else 0 }
+        if (model.kind == "supertonic") {
+            // Supertonic is multilingual: the language is an option of each request.
+            val request = GenerationConfig(speed = speed, sid = sid, extra = mapOf("lang" to language))
+            tts.generateWithConfigAndCallback(text, request, keepGoing)
+        } else {
+            tts.generateWithCallback(text, sid, speed, keepGoing)
         }
     }
 
