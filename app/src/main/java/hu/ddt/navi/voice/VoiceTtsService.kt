@@ -20,8 +20,8 @@ class VoiceTtsService : TextToSpeechService() {
     private var language: String? = null
 
     override fun onCreate() {
-        super.onCreate()
         catalog = VoiceCatalog(this)
+        super.onCreate()
     }
 
     override fun onDestroy() {
